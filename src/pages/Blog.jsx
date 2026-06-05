@@ -1,47 +1,35 @@
 // src/pages/Blog.jsx
-// READ all blogs with real-time onSnapshot + search + delete
-
 import { useEffect, useState } from "react";
 import { db, auth } from "../firebase";
-import {
-  collection, onSnapshot, deleteDoc,
-  doc, orderBy, query
-} from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
+import { collection, onSnapshot, deleteDoc, doc, orderBy, query } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 
 function Blog() {
-  const [blogs, setBlogs]         = useState([]);
-  const [search, setSearch]       = useState("");
-  const [loading, setLoading]     = useState(true);
-  const [error, setError]         = useState("");
-  const [currentUser, setUser]    = useState(null);
+  const [blogs, setBlogs]       = useState([]);
+  const [search, setSearch]     = useState("");
+  const [error, setError]       = useState("");
   const navigate = useNavigate();
 
-  // Track logged-in user
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => setUser(u));
-    return () => unsub();
-  }, []);
+  // Get current user directly from auth — no useEffect needed, no race condition
+  // auth.currentUser is always up to date synchronously after login
+  const currentUser = auth.currentUser;
 
-  // READ — real-time listener
+  // READ — single useEffect, real-time listener, blogs persist across re-logins
+  // onSnapshot keeps Firestore data in memory — no re-fetch on login
   useEffect(() => {
     const q = query(collection(db, "blogs"), orderBy("createdAt", "desc"));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+      const data = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
       setBlogs(data);
-      setLoading(false);
     }, (err) => {
       console.error(err);
       setError("Failed to load blogs. Please refresh.");
-      setLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
 
-  // DELETE
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this post?")) return;
     try {
@@ -51,7 +39,6 @@ function Blog() {
     }
   };
 
-  // Format timestamp
   const formatDate = (ts) => {
     if (!ts) return "";
     return ts.toDate().toLocaleDateString("en-US", {
@@ -59,7 +46,6 @@ function Blog() {
     });
   };
 
-  // SEARCH — filter by title or author
   const filtered = blogs.filter((b) => {
     const q = search.toLowerCase();
     return b.title?.toLowerCase().includes(q) || b.author?.toLowerCase().includes(q);
@@ -74,7 +60,6 @@ function Blog() {
         </button>
       </div>
 
-      {/* Search */}
       <input
         className="search-input"
         type="text"
@@ -85,9 +70,8 @@ function Blog() {
 
       {error && <p className="alert alert-error">{error}</p>}
 
-      {loading ? (
-        <p className="status-msg">Loading posts...</p>
-      ) : filtered.length === 0 ? (
+      {/* No loading screen — blogs appear as they stream in from Firestore */}
+      {filtered.length === 0 ? (
         <p className="status-msg">
           {search ? "No posts match your search." : "No posts yet. Be the first!"}
         </p>
@@ -108,7 +92,6 @@ function Blog() {
                   <span className="author-tag">✍️ {blog.author}</span>
                   <span className="date-tag">📅 {formatDate(blog.createdAt)}</span>
                 </div>
-                {/* Only post owner sees edit/delete */}
                 {currentUser && currentUser.email === blog.authorEmail && (
                   <div className="card-actions">
                     <button className="btn btn-edit" onClick={() => navigate(`/Edit/${blog.id}`)}>

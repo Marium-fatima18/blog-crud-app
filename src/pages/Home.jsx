@@ -4,9 +4,11 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase";
 import { useEffect, useState } from "react";
 
+
 function Home() {
   const [user, setUser] = useState(null);
   const navigate = useNavigate();
+  
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => setUser(u));
@@ -31,8 +33,11 @@ function Home() {
             + Write a Post
           </button>
         </div>
-      </div>
+      </div> 
+      
+   
     </div>
+
   );
 }
 
