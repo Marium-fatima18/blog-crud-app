@@ -1,6 +1,6 @@
 // src/pages/CreateBlog.jsx
 import { useState, useEffect } from "react";
-import { db, auth, storage } from "../firebase";
+import { db, auth, storage } from "../../Firebase";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { onAuthStateChanged } from "firebase/auth";
